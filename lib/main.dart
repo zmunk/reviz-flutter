@@ -332,6 +332,11 @@ class _MyHomePageState extends State<MyHomePage> {
                     ),
                     onSelected: (item) {
                       print(item);
+                      if (item == "last_revision") {
+                        widget.tileListNotifier.sortTilesByDate();
+                      } else if (item == "page_number") {
+                        widget.tileListNotifier.sortTilesByPage();
+                      }
                     },
                     itemBuilder: (context) {
                       const double spacing = 8;
@@ -537,5 +542,24 @@ class TileListNotifier extends ChangeNotifier
   void deleteTile(int tileIndex) {
     _tiles.removeAt(tileIndex);
     _saveTiles();
+  }
+
+  void sortTilesByDate() {
+    // sort tiles by date, oldest to newest
+    _tiles.sort((a, b) => a['date'].compareTo(b['date']));
+    _saveTiles();
+    notifyListeners();
+  }
+
+  void sortTilesByPage() {
+    // sort tiles by page number
+    _tiles.sort((a, b) {
+      var pageA = a.containsKey('page') ? a['page'] : 0;
+      var pageB = b.containsKey('page') ? b['page'] : 0;
+
+      return pageA.compareTo(pageB);
+    });
+    _saveTiles();
+    notifyListeners();
   }
 }

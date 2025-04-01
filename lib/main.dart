@@ -90,18 +90,15 @@ class _ScrollableTileListState extends State<ScrollableTileList> {
     exitSelectionMode();
   }
 
-  void updateTileName(String text) {
+  void updateTileName(String text, String pageNumber) {
     if (_selectedIndex != null) {
-      widget.tileListNotifier.updateTileName(_selectedIndex!, text);
+      // widget.tileListNotifier.updateTileName(_selectedIndex!, text);
+      widget.tileListNotifier.updateTileData(_selectedIndex!, text, pageNumber);
     }
   }
 
-  String? getSelectedTileText() {
-    if (_selectedIndex != null) {
-      return widget.tileListNotifier.getTileName(_selectedIndex!);
-    } else {
-      return null;
-    }
+  dynamic getSelectedTileData() {
+    return widget.tileListNotifier.getTileData(_selectedIndex!);
   }
 
   void deleteSelectedTile() {
@@ -140,6 +137,10 @@ class _ScrollableTileListState extends State<ScrollableTileList> {
             final int daysSince = getDaysSinceDate(tiles[index]['date']);
             final Color pillColor = getPillColor(daysSince);
             final isSelected = index == _selectedIndex;
+            final textColor = isSelected
+                ? Theme.of(context).colorScheme.onPrimary
+                : Theme.of(context).colorScheme.onSurface;
+            final String? pageNumber = tiles[index]["page"];
 
             return InkWell(
               key: Key("$index"),
@@ -178,15 +179,24 @@ class _ScrollableTileListState extends State<ScrollableTileList> {
                     Expanded(
                       child: ListTile(
                         contentPadding: EdgeInsets.symmetric(horizontal: 8.0),
-                        title: Text(
-                          tiles[index]['name'],
-                          style: TextStyle(
-                            fontWeight: FontWeight.w500,
-                            color: isSelected
-                                ? Theme.of(context).colorScheme.onPrimary
-                                : Theme.of(context).colorScheme.onSurface,
+                        title: Row(children: [
+                          Text(
+                            tiles[index]['name'],
+                            style: TextStyle(
+                              fontWeight: FontWeight.w500,
+                              color: textColor,
+                            ),
                           ),
-                        ),
+                          SizedBox(width: 12),
+                          Text(
+                            pageNumber != null ? "p$pageNumber" : "",
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: textColor.withAlpha(60),
+                            ),
+                          ),
+                        ]),
                         trailing: Container(
                           padding: EdgeInsets.symmetric(
                               horizontal: 12.0, vertical: 6.0),
@@ -306,21 +316,27 @@ class _MyHomePageState extends State<MyHomePage> {
                       Icons.drive_file_rename_outline,
                       color: Theme.of(context).colorScheme.onPrimary,
                     ),
-                    onPressed: () => showDialog(
-                      // show alert dialog that allows user to rename tile
-                      context: context,
-                      builder: (context) => InputDialog(
-                        title: "Rename Task",
-                        submitButtonName: "Save",
-                        onSubmit: (text) {
-                          _tileListKey.currentState?.updateTileName(text);
-                          _exitSelectionMode();
-                        },
-                        initialText:
-                            _tileListKey.currentState?.getSelectedTileText() ??
-                                "",
-                      ),
-                    ),
+                    onPressed: () {
+                      dynamic tileData =
+                          _tileListKey.currentState?.getSelectedTileData() ??
+                              {};
+
+                      showDialog(
+                        // show alert dialog that allows user to rename tile
+                        context: context,
+                        builder: (context) => InputDialog(
+                          title: "Edit Task",
+                          submitButtonName: "Save",
+                          onSubmit: (text, pageNumber) {
+                            _tileListKey.currentState
+                                ?.updateTileName(text, pageNumber);
+                            _exitSelectionMode();
+                          },
+                          initialText: tileData["name"] ?? "",
+                          initialPageNumber: tileData["page"] ?? "",
+                        ),
+                      );
+                    },
                   ),
                   SizedBox(width: 8),
                 ]
@@ -378,7 +394,10 @@ class _MyHomePageState extends State<MyHomePage> {
                 builder: (context) => InputDialog(
                   title: 'Add a New Task',
                   submitButtonName: "Add",
-                  onSubmit: (text) => widget.tileListNotifier.addTile(text),
+                  onSubmit: (text, pageNumber) =>
+                      widget.tileListNotifier.addTile(text, pageNumber),
+                  initialText: "",
+                  initialPageNumber: "",
                 ),
               );
             }
@@ -396,18 +415,46 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 }
 
+class MaxValueInputFormatter extends TextInputFormatter {
+  final int maxValue;
+
+  MaxValueInputFormatter(this.maxValue);
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (newValue.text.isEmpty) {
+      return newValue;
+    }
+
+    // Try to parse the new value
+    int? value = int.tryParse(newValue.text);
+
+    // If it's not a valid number or exceeds max value, reject the change
+    if (value == null || value > maxValue) {
+      return oldValue;
+    }
+
+    return newValue;
+  }
+}
+
 class InputDialog extends StatefulWidget {
   final String title;
   final String submitButtonName;
   final String initialText;
-  final Function(String) onSubmit;
+  final String initialPageNumber;
+  final Function(String, String) onSubmit;
 
   const InputDialog({
     super.key,
     required this.title,
     required this.submitButtonName,
     required this.onSubmit,
-    this.initialText = "",
+    required this.initialText,
+    required this.initialPageNumber,
   });
 
   @override
@@ -416,11 +463,27 @@ class InputDialog extends StatefulWidget {
 
 class _InputDialogState extends State<InputDialog> {
   late final TextEditingController _controller;
+  late final TextEditingController _pageNumberController;
 
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.initialText);
+    _pageNumberController =
+        TextEditingController(text: widget.initialPageNumber);
+  }
+
+  InputDecoration _getInputDecoration(BuildContext context,
+      [String? hintText]) {
+    return InputDecoration(
+      hintText: hintText,
+      filled: true,
+      fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12.0),
+        borderSide: BorderSide.none,
+      ),
+    );
   }
 
   @override
@@ -432,17 +495,31 @@ class _InputDialogState extends State<InputDialog> {
           color: Theme.of(context).colorScheme.onSurface,
         ),
       ),
-      content: TextField(
-        controller: _controller,
-        decoration: InputDecoration(
-          hintText: 'Enter task name',
-          filled: true,
-          fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12.0),
-            borderSide: BorderSide.none,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _controller,
+            decoration: _getInputDecoration(context, 'Enter task name'),
           ),
-        ),
+          SizedBox(height: 4),
+          Row(children: [
+            Text("Page:"),
+            SizedBox(width: 8),
+            SizedBox(
+              width: 60,
+              child: TextField(
+                controller: _pageNumberController,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  MaxValueInputFormatter(999),
+                ],
+                decoration: _getInputDecoration(context),
+              ),
+            ),
+          ]),
+        ],
       ),
       actions: [
         TextButton(
@@ -460,7 +537,7 @@ class _InputDialogState extends State<InputDialog> {
           onPressed: () {
             if (_controller.text.isNotEmpty) {
               Navigator.of(context).pop(); // Close the dialog
-              widget.onSubmit(_controller.text);
+              widget.onSubmit(_controller.text, _pageNumberController.text);
             }
           },
           child: Text(
@@ -509,8 +586,12 @@ class TileListNotifier extends ChangeNotifier
   }
 
   // Add a new tile and save to SharedPreferences
-  void addTile(String text) {
-    _tiles.add({'name': text, 'date': DateTime.now().toIso8601String()});
+  void addTile(String text, String pageNumber) {
+    _tiles.add({
+      'name': text,
+      'date': DateTime.now().toIso8601String(),
+      'page': pageNumber,
+    });
     _saveTiles();
     notifyListeners(); // Notify listeners to update the UI
   }
@@ -529,14 +610,19 @@ class TileListNotifier extends ChangeNotifier
     notifyListeners();
   }
 
-  void updateTileName(int tileIndex, String text) {
+  void updateTileData(int tileIndex, String text, String pageNumber) {
     _tiles[tileIndex]['name'] = text;
+    _tiles[tileIndex]['page'] = pageNumber;
     _saveTiles();
     notifyListeners();
   }
 
-  String getTileName(int tileIndex) {
-    return _tiles[tileIndex]['name'];
+  dynamic getTileData(int? tileIndex) {
+    if (tileIndex == null) {
+      return null;
+    } else {
+      return _tiles[tileIndex];
+    }
   }
 
   void deleteTile(int tileIndex) {
@@ -554,8 +640,8 @@ class TileListNotifier extends ChangeNotifier
   void sortTilesByPage() {
     // sort tiles by page number
     _tiles.sort((a, b) {
-      var pageA = a.containsKey('page') ? a['page'] : 0;
-      var pageB = b.containsKey('page') ? b['page'] : 0;
+      var pageA = a.containsKey('page') ? int.parse(a['page']) : 0;
+      var pageB = b.containsKey('page') ? int.parse(b['page']) : 0;
 
       return pageA.compareTo(pageB);
     });

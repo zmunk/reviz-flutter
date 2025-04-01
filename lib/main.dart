@@ -324,7 +324,37 @@ class _MyHomePageState extends State<MyHomePage> {
                   ),
                   SizedBox(width: 8),
                 ]
-              : null,
+              : [
+                  PopupMenuButton(
+                    child: Icon(
+                      Icons.sort,
+                      color: Theme.of(context).colorScheme.onSecondary,
+                    ),
+                    onSelected: (item) {
+                      print(item);
+                    },
+                    itemBuilder: (context) {
+                      const double spacing = 8;
+                      return [
+                        PopupMenuItem(
+                            value: "last_revision",
+                            child: Row(children: [
+                              Icon(Icons.timelapse),
+                              SizedBox(width: spacing),
+                              Text("Sort by last revision"),
+                            ])),
+                        PopupMenuItem(
+                            value: "page_number",
+                            child: Row(children: [
+                              Icon(Icons.import_contacts),
+                              SizedBox(width: spacing),
+                              Text("Sort by page order"),
+                            ])),
+                      ];
+                    },
+                  ),
+                  SizedBox(width: 12),
+                ],
         ),
         body: ScrollableTileList(
           key: _tileListKey,

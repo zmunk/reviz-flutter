@@ -387,6 +387,7 @@ class _MyHomePageState extends State<MyHomePage> {
           onPressed: () {
             if (_selectionModeEnabled) {
               _tileListKey.currentState?.resetSelectedTileDate();
+              HapticFeedback.lightImpact();
             } else {
               showDialog(
                 // show alert dialog that allows user to create a new tile

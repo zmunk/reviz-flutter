@@ -9,3 +9,9 @@ A flutter app to keep track of how many days has passed since you last performed
     flutter pub get
     flutter run
 
+## Auto-reloading
+
+    mise run watch
+
+Any time a file in lib/ is modified, hot reload will happen automatically.
+

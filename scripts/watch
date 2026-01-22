@@ -1,0 +1,17 @@
+#!/bin/bash
+
+# Start entr in background, but wait for pid.txt first
+(
+  while [ ! -f pid.txt ]; do sleep 0.1; done
+  ls lib/*.dart | entr -s 'kill -SIGUSR1 $(cat pid.txt)'
+) &
+ENTR_PID=$!
+
+cleanup() {
+  kill $ENTR_PID 2>/dev/null
+  rm -f pid.txt
+}
+trap cleanup EXIT
+
+# Run flutter in foreground (interactive)
+flutter run --pid-file=pid.txt

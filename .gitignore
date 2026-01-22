@@ -50,3 +50,4 @@ linux
 web
 macos
 .fdignore
+pid.txt

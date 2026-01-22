@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'dart:convert';
+import 'dart:async';
 
 void main() {
   runApp(const MyApp());
@@ -17,7 +18,9 @@ class MyApp extends StatelessWidget {
       title: 'Flutter Demo',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-            seedColor: Colors.green.shade200, brightness: Brightness.light),
+          seedColor: Colors.green.shade200,
+          brightness: Brightness.light,
+        ),
         useMaterial3: true,
       ),
       home: MyHomePage(title: 'Tasks'),
@@ -56,16 +59,25 @@ Color getPillColor(int days) {
   return HSVColor.lerp(startHSV, endHSV, ratio)!.toColor();
 }
 
+Future<Map<String, dynamic>> calculatePillData(String date) async {
+  return await Future.microtask(() {
+    final daysSince = getDaysSinceDate(date);
+    final pillColor = getPillColor(daysSince);
+    return {'daysSince': daysSince, 'pillColor': pillColor};
+  });
+}
+
 class ScrollableTileList extends StatefulWidget {
   final TileListNotifier tileListNotifier;
   final Function(int?) onSelection;
   final bool Function() isSelectionModeEnabled;
 
-  const ScrollableTileList(
-      {super.key,
-      required this.tileListNotifier,
-      required this.onSelection,
-      required this.isSelectionModeEnabled});
+  const ScrollableTileList({
+    super.key,
+    required this.tileListNotifier,
+    required this.onSelection,
+    required this.isSelectionModeEnabled,
+  });
 
   @override
   State<ScrollableTileList> createState() => _ScrollableTileListState();
@@ -116,6 +128,7 @@ class _ScrollableTileListState extends State<ScrollableTileList> {
         if (widget.tileListNotifier.isLoading) {
           return Center(child: CircularProgressIndicator());
         }
+
         return ReorderableListView(
           buildDefaultDragHandles: false, // Disable default right handle
           onReorder: (int oldIndex, int newIndex) async {
@@ -182,27 +195,31 @@ class _ScrollableTileListState extends State<ScrollableTileList> {
                     Expanded(
                       child: ListTile(
                         contentPadding: EdgeInsets.symmetric(horizontal: 8.0),
-                        title: Row(children: [
-                          Text(
-                            tiles[index]['name'],
-                            style: TextStyle(
-                              fontWeight: FontWeight.w500,
-                              color: textColor,
+                        title: Row(
+                          children: [
+                            Text(
+                              tiles[index]['name'],
+                              style: TextStyle(
+                                fontWeight: FontWeight.w500,
+                                color: textColor,
+                              ),
                             ),
-                          ),
-                          SizedBox(width: 12),
-                          Text(
-                            pageNumber != null ? "p$pageNumber" : "",
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: textColor.withAlpha(60),
+                            SizedBox(width: 12),
+                            Text(
+                              pageNumber != null ? "p$pageNumber" : "",
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: textColor.withAlpha(60),
+                              ),
                             ),
-                          ),
-                        ]),
+                          ],
+                        ),
                         trailing: Container(
                           padding: EdgeInsets.symmetric(
-                              horizontal: 12.0, vertical: 6.0),
+                            horizontal: 12.0,
+                            vertical: 6.0,
+                          ),
                           decoration: BoxDecoration(
                             color: pillColor.withAlpha(230),
                             borderRadius: BorderRadius.circular(16.0),
@@ -322,7 +339,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     onPressed: () {
                       dynamic tileData =
                           _tileListKey.currentState?.getSelectedTileData() ??
-                              {};
+                          {};
 
                       showDialog(
                         // show alert dialog that allows user to rename tile
@@ -331,8 +348,10 @@ class _MyHomePageState extends State<MyHomePage> {
                           title: "Edit Task",
                           submitButtonName: "Save",
                           onSubmit: (text, pageNumber) {
-                            _tileListKey.currentState
-                                ?.updateTileName(text, pageNumber);
+                            _tileListKey.currentState?.updateTileName(
+                              text,
+                              pageNumber,
+                            );
                             _exitSelectionMode();
                           },
                           initialText: tileData["name"] ?? "",
@@ -361,19 +380,25 @@ class _MyHomePageState extends State<MyHomePage> {
                       const double spacing = 8;
                       return [
                         PopupMenuItem(
-                            value: "last_revision",
-                            child: Row(children: [
+                          value: "last_revision",
+                          child: Row(
+                            children: [
                               Icon(Icons.timelapse),
                               SizedBox(width: spacing),
                               Text("Sort by last revision"),
-                            ])),
+                            ],
+                          ),
+                        ),
                         PopupMenuItem(
-                            value: "page_number",
-                            child: Row(children: [
+                          value: "page_number",
+                          child: Row(
+                            children: [
                               Icon(Icons.import_contacts),
                               SizedBox(width: spacing),
                               Text("Sort by page order"),
-                            ])),
+                            ],
+                          ),
+                        ),
                       ];
                     },
                   ),
@@ -411,8 +436,10 @@ class _MyHomePageState extends State<MyHomePage> {
               ? Colors.green
               : Theme.of(context).colorScheme.primary,
           shape: _selectionModeEnabled ? CircleBorder() : null,
-          child: Icon(_selectionModeEnabled ? Icons.done : Icons.add,
-              color: Colors.white),
+          child: Icon(
+            _selectionModeEnabled ? Icons.done : Icons.add,
+            color: Colors.white,
+          ),
         ),
       ),
     );
@@ -473,12 +500,15 @@ class _InputDialogState extends State<InputDialog> {
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.initialText);
-    _pageNumberController =
-        TextEditingController(text: widget.initialPageNumber);
+    _pageNumberController = TextEditingController(
+      text: widget.initialPageNumber,
+    );
   }
 
-  InputDecoration _getInputDecoration(BuildContext context,
-      [String? hintText]) {
+  InputDecoration _getInputDecoration(
+    BuildContext context, [
+    String? hintText,
+  ]) {
     return InputDecoration(
       hintText: hintText,
       filled: true,
@@ -495,9 +525,7 @@ class _InputDialogState extends State<InputDialog> {
     return AlertDialog(
       title: Text(
         widget.title,
-        style: TextStyle(
-          color: Theme.of(context).colorScheme.onSurface,
-        ),
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -507,22 +535,24 @@ class _InputDialogState extends State<InputDialog> {
             decoration: _getInputDecoration(context, 'Enter task name'),
           ),
           SizedBox(height: 4),
-          Row(children: [
-            Text("Page:"),
-            SizedBox(width: 8),
-            SizedBox(
-              width: 60,
-              child: TextField(
-                controller: _pageNumberController,
-                keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  MaxValueInputFormatter(999),
-                ],
-                decoration: _getInputDecoration(context),
+          Row(
+            children: [
+              Text("Page:"),
+              SizedBox(width: 8),
+              SizedBox(
+                width: 60,
+                child: TextField(
+                  controller: _pageNumberController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    MaxValueInputFormatter(999),
+                  ],
+                  decoration: _getInputDecoration(context),
+                ),
               ),
-            ),
-          ]),
+            ],
+          ),
         ],
       ),
       actions: [
@@ -532,9 +562,7 @@ class _InputDialogState extends State<InputDialog> {
           },
           child: Text(
             'Cancel',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
           ),
         ),
         TextButton(
@@ -546,9 +574,7 @@ class _InputDialogState extends State<InputDialog> {
           },
           child: Text(
             widget.submitButtonName,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.primary,
-            ),
+            style: TextStyle(color: Theme.of(context).colorScheme.primary),
           ),
         ),
       ],
@@ -591,8 +617,9 @@ class TileListNotifier extends ChangeNotifier
   // Save tiles to SharedPreferences
   Future<void> _saveTiles() async {
     final prefs = await SharedPreferences.getInstance();
-    final List<String> tilesJson =
-        _tiles.map((tile) => jsonEncode(tile)).toList();
+    final List<String> tilesJson = _tiles
+        .map((tile) => jsonEncode(tile))
+        .toList();
     await prefs.setStringList('tiles', tilesJson);
   }
 

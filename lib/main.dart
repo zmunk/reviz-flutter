@@ -312,14 +312,13 @@ class _MyHomePageState extends State<MyHomePage> {
           backgroundColor: _selectionModeEnabled
               ? Theme.of(context).colorScheme.tertiary
               : Theme.of(context).colorScheme.secondary,
-          title: Text(
-            _selectionModeEnabled ? "" : widget.title,
-            style: TextStyle(
-              color: _selectionModeEnabled
-                  ? Theme.of(context).colorScheme.onTertiary
-                  : Theme.of(context).colorScheme.onSecondary,
-            ),
-          ),
+          title: _selectionModeEnabled
+              ? SizedBox.shrink()
+              : Center(
+                  child: Image.asset(
+                  'assets/murajaa.png',
+                  height: 50,
+                )),
           actions: _selectionModeEnabled
               ? [
                   IconButton(
@@ -339,7 +338,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     onPressed: () {
                       dynamic tileData =
                           _tileListKey.currentState?.getSelectedTileData() ??
-                          {};
+                              {};
 
                       showDialog(
                         // show alert dialog that allows user to rename tile
@@ -617,9 +616,8 @@ class TileListNotifier extends ChangeNotifier
   // Save tiles to SharedPreferences
   Future<void> _saveTiles() async {
     final prefs = await SharedPreferences.getInstance();
-    final List<String> tilesJson = _tiles
-        .map((tile) => jsonEncode(tile))
-        .toList();
+    final List<String> tilesJson =
+        _tiles.map((tile) => jsonEncode(tile)).toList();
     await prefs.setStringList('tiles', tilesJson);
   }
 

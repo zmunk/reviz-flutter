@@ -113,6 +113,9 @@ class _ScrollableTileListState extends State<ScrollableTileList> {
     return ValueListenableBuilder(
       valueListenable: widget.tileListNotifier,
       builder: (context, tiles, child) {
+        if (widget.tileListNotifier.isLoading) {
+          return Center(child: CircularProgressIndicator());
+        }
         return ReorderableListView(
           buildDefaultDragHandles: false, // Disable default right handle
           onReorder: (int oldIndex, int newIndex) async {
@@ -556,6 +559,8 @@ class _InputDialogState extends State<InputDialog> {
 class TileListNotifier extends ChangeNotifier
     implements ValueListenable<List<Map<String, dynamic>>> {
   List<Map<String, dynamic>> _tiles = [];
+  bool _isLoading = true;
+  bool get isLoading => _isLoading;
 
   // Required by ValueListenable
   @override
@@ -567,14 +572,19 @@ class TileListNotifier extends ChangeNotifier
 
   // Load tiles from SharedPreferences
   Future<void> _loadTiles() async {
-    final prefs = await SharedPreferences.getInstance();
+    _isLoading = true;
+    notifyListeners();
 
+    final prefs = await SharedPreferences.getInstance();
     final List<String>? tilesJson = prefs.getStringList('tiles');
+
     if (tilesJson != null) {
       _tiles = tilesJson
           .map((json) => Map<String, dynamic>.from(jsonDecode(json)))
           .toList();
     }
+
+    _isLoading = false;
     notifyListeners();
   }
 

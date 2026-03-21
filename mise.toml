@@ -2,4 +2,13 @@
 flutter = { version = "3.35.1" }
 
 [tasks.watch]
-run = "./scripts/watch"
+usage = 'flag "--web" help="Run on web (chrome)"'
+run = """
+[[ ${usage_web} == true ]] && {
+  # web
+  ./scripts/watch -d chrome --web-hostname localhost --web-port 7357
+} || {
+  # not web
+  ./scripts/watch
+}
+"""

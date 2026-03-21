@@ -5,26 +5,111 @@ import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'dart:async';
 
-void main() {
-  runApp(const MyApp());
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
+import 'package:google_sign_in_web/web_only.dart';
+
+final GoogleSignInPlatform _platform = GoogleSignInPlatform.instance;
+final GoogleSignIn signIn = GoogleSignIn.instance;
+
+Future<void> main() async {
+  await _platform.init(
+    const InitParameters(
+        clientId:
+            "735272798858-5ifo6j63pfbs0560s1qhe9tf1hvdjbk8.apps.googleusercontent.com"),
+  );
+  runApp(
+    const MaterialApp(
+      title: 'Sign in with Google button Tester',
+      home: MyApp(),
+    ),
+  );
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+  @override
+  State createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  GoogleSignInUserData? _userData;
+  GSIButtonConfiguration? _buttonConfiguration;
+
+  @override
+  void initState() {
+    super.initState();
+    _platform.authenticationEvents?.listen((AuthenticationEvent authEvent) {
+      setState(() {
+        switch (authEvent) {
+          case AuthenticationEventSignIn():
+            // authEvent: AuthenticationEventSignIn
+            // authEvent.user: GoogleSignInUserData (https://github.com/flutter/packages/blob/8dcfd1186ef968be1398f80432f94bb0a36e6d9e/packages/google_sign_in/google_sign_in_platform_interface/lib/src/types.dart#L226)
+            String userId = authEvent.user.id;
+            print("userId: ${userId}");
+
+            // authEvent.authenticationTokens: AuthenticationTokenData (https://github.com/flutter/packages/blob/8dcfd1186ef968be1398f80432f94bb0a36e6d9e/packages/google_sign_in/google_sign_in_platform_interface/lib/src/types.dart#L282)
+            String? idToken = authEvent.authenticationTokens.idToken;
+            print("idToken: ${idToken}");
+
+            // TODO: send idToken to backend
+
+            _userData = authEvent.user;
+
+          case AuthenticationEventSignOut():
+          case AuthenticationEventException():
+            print("== authentication event exception");
+            print("user data being set to null");
+            _userData = null;
+        }
+      });
+    });
+  }
+
+  void _handleSignOut() {
+    _platform.signOut(const SignOutParams());
+  }
+
+  void _handleNewWebButtonConfiguration(GSIButtonConfiguration newConfig) {
+    setState(() {
+      _buttonConfiguration = newConfig;
+    });
+  }
+
+  Widget _buildBody() {
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              if (_userData == null)
+              ...<Widget>[
+                Text('Not signed in'),
+                renderButton(configuration: _buttonConfiguration),
+                ],
+              if (_userData != null) ...<Widget>[
+                Text('Hello, ${_userData!.displayName}!'),
+                ElevatedButton(
+                  onPressed: _handleSignOut,
+                  child: const Text('SIGN OUT'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.green.shade200,
-          brightness: Brightness.light,
-        ),
-        useMaterial3: true,
+    return Scaffold(
+      appBar: AppBar(title: const Text('Sign in with Google button Tester')),
+      body: ConstrainedBox(
+        constraints: const BoxConstraints.expand(),
+        child: _buildBody(),
       ),
-      home: MyHomePage(title: 'Tasks'),
-      debugShowCheckedModeBanner: false,
     );
   }
 }

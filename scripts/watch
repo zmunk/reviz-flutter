@@ -14,4 +14,4 @@ cleanup() {
 trap cleanup EXIT
 
 # Run flutter in foreground (interactive)
-flutter run --pid-file=pid.txt
+flutter run --pid-file=pid.txt $@

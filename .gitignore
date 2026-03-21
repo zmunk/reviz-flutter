@@ -47,7 +47,8 @@ app.*.map.json
 ios
 windows
 linux
-web
+web/*
+!web/index.html
 macos
 .fdignore
 pid.txt

@@ -1,2 +1,5 @@
+[tools]
+flutter = { version = "3.35.1" }
+
 [tasks.watch]
 run = "./scripts/watch"

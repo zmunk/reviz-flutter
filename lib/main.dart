@@ -64,6 +64,19 @@ class _MyAppState extends State<MyApp> {
         }
       });
     });
+
+    // attempt silent sign-in to restore session on page refresh
+    _attemptAutoSignIn();
+  }
+
+  Future<void> _attemptAutoSignIn() async {
+    try {
+      await signIn.attemptLightweightAuthentication();
+      // If the user has an active session, this will trigger
+      // an AuthenticationEventSignIn on the stream above
+    } catch (e) {
+      print("Silent sign-in failed or not available: $e");
+    }
   }
 
   void _handleSignOut() {

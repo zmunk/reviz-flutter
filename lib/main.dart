@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'dart:async';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:google_sign_in_web/web_only.dart';
 import 'package:dio/dio.dart';
@@ -15,12 +14,6 @@ import 'package:dio/dio.dart';
 // of this interface. It exposes raw, platform-specific methods like
 // signInSilently(), init(), and the authenticationEvents stream directly.
 final GoogleSignInPlatform _platform = GoogleSignInPlatform.instance;
-
-// GoogleSignIn is the high-level, cross-platform API meant for app developers.
-// It wraps GoogleSignInPlatform under the hood and provides a friendlier,
-// unified interface that works the same way regardless of platform. It adds
-// conveniences like currentUser, onCurrentUserChanged, scope management, etc.
-final GoogleSignIn signIn = GoogleSignIn.instance;
 
 const apiBaseUrl = 'http://127.0.0.1:8000';
 final dio =
@@ -48,7 +41,6 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   GoogleSignInUserData? _userData;
-  GSIButtonConfiguration? _buttonConfiguration;
   var _loaded = false;
 
   @override
@@ -117,12 +109,19 @@ class _MyAppState extends State<MyApp> {
   }
 
   Future<void> _handleSignOut() async {
+    setState(() {
+      _loaded = false;
+    });
     _platform.signOut(const SignOutParams());
     try {
       await dio.post('/auth/signout');
     } catch (e) {
       print('Failed to sign out: $e');
     }
+
+    setState(() {
+      _loaded = true;
+    });
   }
 
   Widget _buildBody() {
@@ -133,10 +132,7 @@ class _MyAppState extends State<MyApp> {
               ? Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
-                    if (_userData == null) ...<Widget>[
-                      Text('Not signed in'),
-                      renderButton(configuration: _buttonConfiguration),
-                    ],
+                    if (_userData == null) GoogleSignInButton(),
                     if (_userData != null) ...<Widget>[
                       Text('Hello, ${_userData!.displayName}!'),
                       ElevatedButton(
@@ -160,6 +156,38 @@ class _MyAppState extends State<MyApp> {
         constraints: const BoxConstraints.expand(),
         child: _buildBody(),
       ),
+    );
+  }
+}
+
+class GoogleSignInButton extends StatefulWidget {
+  const GoogleSignInButton({super.key});
+
+  @override
+  State<GoogleSignInButton> createState() => _GoogleSignInButtonState();
+}
+
+class _GoogleSignInButtonState extends State<GoogleSignInButton> {
+  GSIButtonConfiguration? _buttonConfiguration;
+  var _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() {
+          _loaded = true;
+        });
+      }
+    });
+  }
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedOpacity(
+      opacity: _loaded ? 1.0 : 0.0,
+      duration: const Duration(milliseconds: 150),
+      child: renderButton(configuration: _buttonConfiguration),
     );
   }
 }

@@ -55,3 +55,4 @@ pid.txt
 backend/.root
 backend/mise.local.toml
 mise.local.toml
+backend/tasks.db

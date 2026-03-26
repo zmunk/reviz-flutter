@@ -21,3 +21,12 @@ run = [
   # "dart run flutter_native_splash:create",
   # "dart run flutter_launcher_icons",
 ]
+
+[tasks.'tf:init']
+run = "terraform -chdir=terraform init"
+
+[tasks.'tf:plan']
+run = "terraform -chdir=terraform plan"
+
+[tasks.'tf:apply']
+run = "terraform -chdir=terraform apply"

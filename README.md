@@ -23,3 +23,7 @@ Any time a file in lib/ is modified, hot reload will happen automatically.
 
     mise set -E local JWT_TOKEN=...
     uv run main.py $JWT_TOKEN
+
+## Terraform
+
+    mise run tf:apply

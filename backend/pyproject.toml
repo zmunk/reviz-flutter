@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "boto3>=1.42.76",
     "fastapi>=0.135.2",
     "google-auth>=2.49.1",
     "python-jose[cryptography]>=3.5.0",

@@ -4,13 +4,26 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'dart:async';
-
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:google_sign_in_web/web_only.dart';
+import 'package:dio/dio.dart';
 
+// GoogleSignInPlatform is the low-level platform interface. It's the abstract
+// class that each platform (web, Android, iOS) implements differently. When
+// you use google_sign_in_web, you're getting the web-specific implementation
+// of this interface. It exposes raw, platform-specific methods like
+// signInSilently(), init(), and the authenticationEvents stream directly.
 final GoogleSignInPlatform _platform = GoogleSignInPlatform.instance;
+
+// GoogleSignIn is the high-level, cross-platform API meant for app developers.
+// It wraps GoogleSignInPlatform under the hood and provides a friendlier,
+// unified interface that works the same way regardless of platform. It adds
+// conveniences like currentUser, onCurrentUserChanged, scope management, etc.
 final GoogleSignIn signIn = GoogleSignIn.instance;
+
+const apiBaseUrl = 'http://127.0.0.1:8000';
+final dio = Dio(BaseOptions(baseUrl: apiBaseUrl, extra: { 'withCredentials': true }));
 
 Future<void> main() async {
   await _platform.init(
@@ -52,7 +65,7 @@ class _MyAppState extends State<MyApp> {
             String? idToken = authEvent.authenticationTokens.idToken;
             print("idToken: ${idToken}");
 
-            // TODO: send idToken to backend
+            _createSession(idToken!);
 
             _userData = authEvent.user;
 
@@ -69,25 +82,43 @@ class _MyAppState extends State<MyApp> {
     _attemptAutoSignIn();
   }
 
+  Future<void> _createSession(String idToken) async {
+    print("creating session");
+
+    final response =
+        await dio.post('/auth/session', data: {'idToken': idToken});
+    if (response.statusCode != 200) throw Exception('Session creation failed');
+  }
+
   Future<void> _attemptAutoSignIn() async {
     try {
-      await signIn.attemptLightweightAuthentication();
-      // If the user has an active session, this will trigger
-      // an AuthenticationEventSignIn on the stream above
+      final response = await dio.get('/auth/session');
+      if (response.statusCode == 200) {
+        print("found session");
+        final data = response.data;
+        print("data: ${data}");
+        setState(() {
+          _userData = GoogleSignInUserData(
+            email: data['email'],
+            displayName: data['name'],
+            id: data['sub'],
+          );
+        });
+      }
     } catch (e) {
-      print("Silent sign-in failed or not available: $e");
+      print('No active session: $e');
     }
   }
 
-  void _handleSignOut() {
+  Future<void> _handleSignOut() async {
     _platform.signOut(const SignOutParams());
+    try {
+      await dio.post('/auth/signout');
+    } catch (e) {
+      print('Failed to sign out: $e');
+    }
   }
 
-  void _handleNewWebButtonConfiguration(GSIButtonConfiguration newConfig) {
-    setState(() {
-      _buttonConfiguration = newConfig;
-    });
-  }
 
   Widget _buildBody() {
     return Row(
@@ -96,11 +127,10 @@ class _MyAppState extends State<MyApp> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              if (_userData == null)
-              ...<Widget>[
+              if (_userData == null) ...<Widget>[
                 Text('Not signed in'),
                 renderButton(configuration: _buttonConfiguration),
-                ],
+              ],
               if (_userData != null) ...<Widget>[
                 Text('Hello, ${_userData!.displayName}!'),
                 ElevatedButton(

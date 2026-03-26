@@ -58,3 +58,4 @@ mise.local.toml
 backend/tasks.db
 terraform/.terraform
 terraform/terraform.tfstate
+.cache

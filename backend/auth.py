@@ -1,5 +1,5 @@
-from fastapi import FastAPI, HTTPException, Cookie, Response
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import HTTPException, Cookie, Response
+from fastapi import APIRouter
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 from jose import jwt, JWTError
@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from datetime import datetime, timedelta, timezone
 import os
 
-app = FastAPI()
+router = APIRouter(prefix="/auth")
 
 # --- Config ---
 GOOGLE_CLIENT_ID = os.environ["GOOGLE_CLIENT_ID"]
@@ -15,16 +15,6 @@ JWT_SECRET = os.environ["JWT_SECRET"]
 JWT_ALGORITHM = "HS256"
 SESSION_DURATION_DAYS = 30
 IS_PRODUCTION = os.environ.get("ENV") == "production"
-
-# --- CORS (required for Flutter web cross-origin requests with cookies) ---
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://127.0.0.1:7357"],  # your Flutter web origin
-    allow_credentials=True,  # required for cookies
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 
 # --- Models ---
 class SignInRequest(BaseModel):
@@ -44,9 +34,26 @@ def create_session_token(payload: dict) -> str:
 def verify_session_token(token: str) -> dict:
     return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
 
+def get_current_user(session: str | None = Cookie(default=None)) -> str:
+    """
+    Usage: 
+    ```
+    @router.get("")
+    async def get_tasks(user_id: str = Depends(get_current_user)):
+        # user_id is ready to use
+        ...
+    ```
+    """
+    if not session:
+        raise HTTPException(status_code=401, detail="No session")
+    try:
+        payload = verify_session_token(session)
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Invalid or expired session")
+    return payload["sub"]
 
 # --- Routes ---
-@app.post("/auth/session")
+@router.post("/session")
 async def create_session(body: SignInRequest, response: Response):
     # 1. Verify the Google idToken
     try:
@@ -74,7 +81,7 @@ async def create_session(body: SignInRequest, response: Response):
     return {"email": payload["email"], "name": payload["name"]}
 
 
-@app.get("/auth/session")
+@router.get("/session")
 async def get_session(session: str | None = Cookie(default=None)):
     if not session:
         raise HTTPException(status_code=401, detail="No session")
@@ -87,7 +94,7 @@ async def get_session(session: str | None = Cookie(default=None)):
     return {"email": payload["email"], "name": payload["name"], "sub": payload["sub"]}
 
 
-@app.post("/auth/signout")
+@router.post("/signout")
 async def signout(response: Response):
     response.delete_cookie(key="session", httponly=True, samesite="lax")
     return {"ok": True}

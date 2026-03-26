@@ -1,22 +1,21 @@
-import sys
-import json
-from google.oauth2 import id_token
-from google.auth.transport import requests
-from google.auth.exceptions import InvalidValue
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from auth import router as auth_router
+from tasks import router as tasks_router
 
-GOOGLE_CLIENT_ID = "735272798858-5ifo6j63pfbs0560s1qhe9tf1hvdjbk8.apps.googleusercontent.com"
+app = FastAPI()
 
-token = sys.argv[1]
+app.include_router(auth_router)
+app.include_router(tasks_router)
 
-try:
-    payload = id_token.verify_oauth2_token(
-        token,
-        requests.Request(),
-        GOOGLE_CLIENT_ID,
-    )
-except InvalidValue as e:
-    print(f"ERROR: {e}")
-    exit(1)
+# --- CORS (required for Flutter web cross-origin requests with cookies) ---
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://127.0.0.1:7357"],  # your Flutter web origin
+    allow_credentials=True,  # required for cookies
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-print(json.dumps(payload, indent=4))
+
 

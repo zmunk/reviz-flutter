@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:reviz/api_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -6,7 +7,8 @@ import 'dart:convert';
 import 'dart:async';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:google_sign_in_web/web_only.dart';
-import 'package:dio/dio.dart';
+import 'package:reviz/tile_list_notifier.dart';
+import 'package:reviz/api_client.dart';
 
 // GoogleSignInPlatform is the low-level platform interface. It's the abstract
 // class that each platform (web, Android, iOS) implements differently. When
@@ -14,10 +16,6 @@ import 'package:dio/dio.dart';
 // of this interface. It exposes raw, platform-specific methods like
 // signInSilently(), init(), and the authenticationEvents stream directly.
 final GoogleSignInPlatform _platform = GoogleSignInPlatform.instance;
-
-const apiBaseUrl = 'http://127.0.0.1:8000';
-final dio =
-    Dio(BaseOptions(baseUrl: apiBaseUrl, extra: {'withCredentials': true}));
 
 Future<void> main() async {
   await _platform.init(
@@ -727,104 +725,3 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton> {
   }
 }
 
-class TileListNotifier extends ChangeNotifier
-    implements ValueListenable<List<Map<String, dynamic>>> {
-  List<Map<String, dynamic>> _tiles = [];
-  bool _isLoading = true;
-  bool get isLoading => _isLoading;
-
-  // Required by ValueListenable
-  @override
-  List<Map<String, dynamic>> get value => _tiles;
-
-  TileListNotifier() {
-    _loadTiles(); // Load tiles when the notifier is created
-  }
-
-  // Load tiles from SharedPreferences
-  Future<void> _loadTiles() async {
-    _isLoading = true;
-    notifyListeners();
-
-    final prefs = await SharedPreferences.getInstance();
-    final List<String>? tilesJson = prefs.getStringList('tiles');
-
-    if (tilesJson != null) {
-      _tiles = tilesJson
-          .map((json) => Map<String, dynamic>.from(jsonDecode(json)))
-          .toList();
-    }
-
-    _isLoading = false;
-    notifyListeners();
-  }
-
-  // Save tiles to SharedPreferences
-  Future<void> _saveTiles() async {
-    final prefs = await SharedPreferences.getInstance();
-    final List<String> tilesJson =
-        _tiles.map((tile) => jsonEncode(tile)).toList();
-    await prefs.setStringList('tiles', tilesJson);
-  }
-
-  // Add a new tile and save to SharedPreferences
-  void addTile(String text, String pageNumber) {
-    _tiles.add({
-      'name': text,
-      'date': DateTime.now().toIso8601String(),
-      'page': pageNumber,
-    });
-    _saveTiles();
-    notifyListeners(); // Notify listeners to update the UI
-  }
-
-  void moveTile(int oldIndex, int newIndex) {
-    final tile = _tiles.removeAt(oldIndex);
-    _tiles.insert(newIndex, tile);
-    _saveTiles();
-  }
-
-  void resetTileDate(int? tileIndex) {
-    if (tileIndex != null) {
-      _tiles[tileIndex]['date'] = DateTime.now().toIso8601String();
-    }
-    _saveTiles();
-    notifyListeners();
-  }
-
-  void updateTileData(int tileIndex, String text, String pageNumber) {
-    _tiles[tileIndex]['name'] = text;
-    _tiles[tileIndex]['page'] = pageNumber;
-    _saveTiles();
-    notifyListeners();
-  }
-
-  dynamic getTileData(int? tileIndex) {
-    if (tileIndex == null) return null;
-    return _tiles[tileIndex];
-  }
-
-  void deleteTile(int tileIndex) {
-    _tiles.removeAt(tileIndex);
-    _saveTiles();
-  }
-
-  void sortTilesByDate() {
-    // sort tiles by date, oldest to newest
-    _tiles.sort((a, b) => a['date'].compareTo(b['date']));
-    _saveTiles();
-    notifyListeners();
-  }
-
-  void sortTilesByPage() {
-    // sort tiles by page number
-    _tiles.sort((a, b) {
-      var pageA = a.containsKey('page') ? int.parse(a['page']) : 0;
-      var pageB = b.containsKey('page') ? int.parse(b['page']) : 0;
-
-      return pageA.compareTo(pageB);
-    });
-    _saveTiles();
-    notifyListeners();
-  }
-}

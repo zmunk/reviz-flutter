@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Cookie, Response, Request
+from fastapi import FastAPI, HTTPException, Cookie, Response
 from fastapi.middleware.cors import CORSMiddleware
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
@@ -73,10 +73,6 @@ async def create_session(body: SignInRequest, response: Response):
 
     return {"email": payload["email"], "name": payload["name"]}
 
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from fastapi import Depends
-
-security = HTTPBearer(auto_error=False)
 
 @app.get("/auth/session")
 async def get_session(session: str | None = Cookie(default=None)):
@@ -89,6 +85,7 @@ async def get_session(session: str | None = Cookie(default=None)):
         raise HTTPException(status_code=401, detail="Invalid or expired session")
 
     return {"email": payload["email"], "name": payload["name"], "sub": payload["sub"]}
+
 
 @app.post("/auth/signout")
 async def signout(response: Response):

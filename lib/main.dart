@@ -23,7 +23,8 @@ final GoogleSignInPlatform _platform = GoogleSignInPlatform.instance;
 final GoogleSignIn signIn = GoogleSignIn.instance;
 
 const apiBaseUrl = 'http://127.0.0.1:8000';
-final dio = Dio(BaseOptions(baseUrl: apiBaseUrl, extra: { 'withCredentials': true }));
+final dio =
+    Dio(BaseOptions(baseUrl: apiBaseUrl, extra: {'withCredentials': true}));
 
 Future<void> main() async {
   await _platform.init(
@@ -48,6 +49,7 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   GoogleSignInUserData? _userData;
   GSIButtonConfiguration? _buttonConfiguration;
+  var _loaded = false;
 
   @override
   void initState() {
@@ -79,7 +81,11 @@ class _MyAppState extends State<MyApp> {
     });
 
     // attempt silent sign-in to restore session on page refresh
-    _attemptAutoSignIn();
+    _attemptAutoSignIn().whenComplete(() {
+      setState(() {
+        _loaded = true;
+      });
+    });
   }
 
   Future<void> _createSession(String idToken) async {
@@ -119,27 +125,28 @@ class _MyAppState extends State<MyApp> {
     }
   }
 
-
   Widget _buildBody() {
     return Row(
       children: <Widget>[
         Expanded(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              if (_userData == null) ...<Widget>[
-                Text('Not signed in'),
-                renderButton(configuration: _buttonConfiguration),
-              ],
-              if (_userData != null) ...<Widget>[
-                Text('Hello, ${_userData!.displayName}!'),
-                ElevatedButton(
-                  onPressed: _handleSignOut,
-                  child: const Text('SIGN OUT'),
-                ),
-              ],
-            ],
-          ),
+          child: _loaded
+              ? Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    if (_userData == null) ...<Widget>[
+                      Text('Not signed in'),
+                      renderButton(configuration: _buttonConfiguration),
+                    ],
+                    if (_userData != null) ...<Widget>[
+                      Text('Hello, ${_userData!.displayName}!'),
+                      ElevatedButton(
+                        onPressed: _handleSignOut,
+                        child: const Text('SIGN OUT'),
+                      ),
+                    ],
+                  ],
+                )
+              : Text(''),
         ),
       ],
     );

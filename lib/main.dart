@@ -216,90 +216,92 @@ class _MyHomePageState extends State<MyHomePage> {
               : Center(
                   child: Image.asset('assets/murajaa.png', height: 50),
                 ),
-          actions: _selectionModeEnabled
-              ? [
-                  IconButton(
-                    icon: Icon(Icons.delete_outline,
-                        color: Theme.of(context).colorScheme.onPrimary),
-                    onPressed: () =>
-                        _tileListKey.currentState?.deleteSelectedTile(),
-                  ),
-                  SizedBox(width: 8),
-                  IconButton(
-                    icon: Icon(Icons.drive_file_rename_outline,
-                        color: Theme.of(context).colorScheme.onPrimary),
-                    onPressed: () {
-                      dynamic tileData =
-                          _tileListKey.currentState?.getSelectedTileData() ??
+          actions: !(auth?.isSignedIn == true)
+              ? []
+              : _selectionModeEnabled
+                  ? [
+                      IconButton(
+                        icon: Icon(Icons.delete_outline,
+                            color: Theme.of(context).colorScheme.onPrimary),
+                        onPressed: () =>
+                            _tileListKey.currentState?.deleteSelectedTile(),
+                      ),
+                      SizedBox(width: 8),
+                      IconButton(
+                        icon: Icon(Icons.drive_file_rename_outline,
+                            color: Theme.of(context).colorScheme.onPrimary),
+                        onPressed: () {
+                          dynamic tileData = _tileListKey.currentState
+                                  ?.getSelectedTileData() ??
                               {};
-                      showDialog(
-                        context: context,
-                        builder: (context) => InputDialog(
-                          title: "Edit Task",
-                          submitButtonName: "Save",
-                          onSubmit: (text, pageNumber) {
-                            _tileListKey.currentState
-                                ?.updateTileName(text, pageNumber);
-                            _exitSelectionMode();
-                          },
-                          initialText: tileData["name"] ?? "",
-                          initialPageNumber: tileData["page"] ?? "",
-                        ),
-                      );
-                    },
-                  ),
-                  SizedBox(width: 8),
-                ]
-              : [
-                  PopupMenuButton(
-                    child: Icon(Icons.sort,
-                        color: Theme.of(context).colorScheme.onSecondary),
-                    onSelected: (item) {
-                      if (item == "last_revision") {
-                        widget.tileListNotifier.sortTilesByDate();
-                      } else if (item == "page_number") {
-                        widget.tileListNotifier.sortTilesByPage();
-                      } else if (item == "signout") {
-                        print("signing out");
-                        if (auth != null) {
-                          auth.onSignOut();
-                        } else {
-                          print("ERROR: cannot sign out. auth is null");
-                        }
-                      }
-                    },
-                    itemBuilder: (context) {
-                      const double spacing = 8;
-                      return [
-                        PopupMenuItem(
-                          value: "last_revision",
-                          child: Row(children: [
-                            Icon(Icons.timelapse),
-                            SizedBox(width: spacing),
-                            Text("Sort by last revision"),
-                          ]),
-                        ),
-                        PopupMenuItem(
-                          value: "page_number",
-                          child: Row(children: [
-                            Icon(Icons.import_contacts),
-                            SizedBox(width: spacing),
-                            Text("Sort by page order"),
-                          ]),
-                        ),
-                        PopupMenuItem(
-                          value: "signout",
-                          child: Row(children: [
-                            Icon(Icons.exit_to_app),
-                            SizedBox(width: spacing),
-                            Text("Sign out"),
-                          ]),
-                        ),
-                      ];
-                    },
-                  ),
-                  SizedBox(width: 12),
-                ],
+                          showDialog(
+                            context: context,
+                            builder: (context) => InputDialog(
+                              title: "Edit Task",
+                              submitButtonName: "Save",
+                              onSubmit: (text, pageNumber) {
+                                _tileListKey.currentState
+                                    ?.updateTileName(text, pageNumber);
+                                _exitSelectionMode();
+                              },
+                              initialText: tileData["name"] ?? "",
+                              initialPageNumber: tileData["page"] ?? "",
+                            ),
+                          );
+                        },
+                      ),
+                      SizedBox(width: 8),
+                    ]
+                  : [
+                      PopupMenuButton(
+                        child: Icon(Icons.sort,
+                            color: Theme.of(context).colorScheme.onSecondary),
+                        onSelected: (item) {
+                          if (item == "last_revision") {
+                            widget.tileListNotifier.sortTilesByDate();
+                          } else if (item == "page_number") {
+                            widget.tileListNotifier.sortTilesByPage();
+                          } else if (item == "signout") {
+                            print("signing out");
+                            if (auth != null) {
+                              auth.onSignOut();
+                            } else {
+                              print("ERROR: cannot sign out. auth is null");
+                            }
+                          }
+                        },
+                        itemBuilder: (context) {
+                          const double spacing = 8;
+                          return [
+                            PopupMenuItem(
+                              value: "last_revision",
+                              child: Row(children: [
+                                Icon(Icons.timelapse),
+                                SizedBox(width: spacing),
+                                Text("Sort by last revision"),
+                              ]),
+                            ),
+                            PopupMenuItem(
+                              value: "page_number",
+                              child: Row(children: [
+                                Icon(Icons.import_contacts),
+                                SizedBox(width: spacing),
+                                Text("Sort by page order"),
+                              ]),
+                            ),
+                            PopupMenuItem(
+                              value: "signout",
+                              child: Row(children: [
+                                Icon(Icons.exit_to_app),
+                                SizedBox(width: spacing),
+                                Text("Sign out"),
+                              ]),
+                            ),
+                          ];
+                        },
+                      ),
+                      SizedBox(width: 12),
+                    ],
         ),
         // -------------------------------------------------------
         // auth is available here — show sign-in or the tile list
@@ -339,13 +341,11 @@ class _MyHomePageState extends State<MyHomePage> {
                     );
                   }
                 },
-                tooltip:
-                    _selectionModeEnabled ? 'Reset date' : 'Add tile',
+                tooltip: _selectionModeEnabled ? 'Reset date' : 'Add tile',
                 backgroundColor: _selectionModeEnabled
                     ? Colors.green
                     : Theme.of(context).colorScheme.primary,
-                shape:
-                    _selectionModeEnabled ? CircleBorder() : null,
+                shape: _selectionModeEnabled ? CircleBorder() : null,
                 child: Icon(
                   _selectionModeEnabled ? Icons.done : Icons.add,
                   color: Colors.white,
@@ -628,7 +628,8 @@ class _InputDialogState extends State<InputDialog> {
         TextEditingController(text: widget.initialPageNumber);
   }
 
-  InputDecoration _getInputDecoration(BuildContext context, [String? hintText]) {
+  InputDecoration _getInputDecoration(BuildContext context,
+      [String? hintText]) {
     return InputDecoration(
       hintText: hintText,
       filled: true,
@@ -677,8 +678,7 @@ class _InputDialogState extends State<InputDialog> {
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text('Cancel',
-              style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface)),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
         ),
         TextButton(
           onPressed: () {
@@ -688,8 +688,7 @@ class _InputDialogState extends State<InputDialog> {
             }
           },
           child: Text(widget.submitButtonName,
-              style: TextStyle(
-                  color: Theme.of(context).colorScheme.primary)),
+              style: TextStyle(color: Theme.of(context).colorScheme.primary)),
         ),
       ],
     );

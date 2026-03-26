@@ -26,22 +26,57 @@ Future<void> main() async {
             "735272798858-5ifo6j63pfbs0560s1qhe9tf1hvdjbk8.apps.googleusercontent.com"),
   );
   runApp(
-    const MaterialApp(
-      title: 'Sign in with Google button Tester',
-      home: MyApp(),
+    MaterialApp(
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.green.shade200, brightness: Brightness.light),
+        useMaterial3: true,
+        ),
+      home: Authenticator(
+        child: MyHomePage(title: 'Murajaa'),
+      ),
     ),
   );
 }
 
-class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+// Provides auth state to descendants via AuthScope.of(context)
+class AuthScope extends InheritedWidget {
+  final GoogleSignInUserData? userData;
+  final VoidCallback onSignOut;
+
+  const AuthScope({
+    super.key,
+    required this.userData,
+    required this.onSignOut,
+    required super.child,
+  });
+
+  static AuthScope? of(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<AuthScope>();
+  }
+
+  bool get isSignedIn => userData != null;
+
   @override
-  State createState() => _MyAppState();
+  bool updateShouldNotify(AuthScope oldWidget) {
+    return userData != oldWidget.userData;
+  }
 }
 
-class _MyAppState extends State<MyApp> {
+// Authenticator wraps any child and handles all sign-in/sign-out logic.
+// Access auth state anywhere below via AuthScope.of(context).
+class Authenticator extends StatefulWidget {
+  final Widget child;
+
+  const Authenticator({super.key, required this.child});
+
+  @override
+  State<Authenticator> createState() => _AuthenticatorState();
+}
+
+class _AuthenticatorState extends State<Authenticator> {
   GoogleSignInUserData? _userData;
-  var _loaded = false;
+  bool _loaded = false;
 
   @override
   void initState() {
@@ -50,17 +85,8 @@ class _MyAppState extends State<MyApp> {
       setState(() {
         switch (authEvent) {
           case AuthenticationEventSignIn():
-            // authEvent: AuthenticationEventSignIn
-            // authEvent.user: GoogleSignInUserData (https://github.com/flutter/packages/blob/8dcfd1186ef968be1398f80432f94bb0a36e6d9e/packages/google_sign_in/google_sign_in_platform_interface/lib/src/types.dart#L226)
-            String userId = authEvent.user.id;
-            print("userId: ${userId}");
-
-            // authEvent.authenticationTokens: AuthenticationTokenData (https://github.com/flutter/packages/blob/8dcfd1186ef968be1398f80432f94bb0a36e6d9e/packages/google_sign_in/google_sign_in_platform_interface/lib/src/types.dart#L282)
-            String? idToken = authEvent.authenticationTokens.idToken;
-            print("idToken: ${idToken}");
-
+            final String? idToken = authEvent.authenticationTokens.idToken;
             _createSession(idToken!);
-
             _userData = authEvent.user;
 
           case AuthenticationEventSignOut():
@@ -103,85 +129,230 @@ class _MyAppState extends State<MyApp> {
   }
 
   Future<void> _handleSignOut() async {
-    setState(() {
-      _loaded = false;
-    });
     _platform.signOut(const SignOutParams());
     try {
       await dio.post('/auth/signout');
     } catch (e) {
       print('Failed to sign out: $e');
     }
-
     setState(() {
-      _loaded = true;
+      _userData = null;
     });
   }
 
-  Widget _buildBody() {
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: _loaded
-              ? Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: <Widget>[
-                    if (_userData == null) GoogleSignInButton(),
-                    if (_userData != null) ...<Widget>[
-                      Text('Hello, ${_userData!.displayName}!'),
-                      ElevatedButton(
-                        onPressed: _handleSignOut,
-                        child: const Text('SIGN OUT'),
-                      ),
-                    ],
-                  ],
+  @override
+  Widget build(BuildContext context) {
+    if (!_loaded) return const MaterialApp(home: Scaffold());
+
+    return AuthScope(
+      userData: _userData,
+      onSignOut: _handleSignOut,
+      child: widget.child,
+    );
+  }
+}
+
+// ------------------------------------------------------------------
+// Example: how to use auth state inside any descendant widget
+// ------------------------------------------------------------------
+
+class MyHomePage extends StatefulWidget {
+  final TileListNotifier tileListNotifier = TileListNotifier();
+
+  MyHomePage({super.key, required this.title});
+
+  final String title;
+
+  @override
+  State<MyHomePage> createState() => _MyHomePageState();
+}
+
+class _MyHomePageState extends State<MyHomePage> {
+  bool _selectionModeEnabled = false;
+  final GlobalKey<_ScrollableTileListState> _tileListKey = GlobalKey();
+
+  void _tileSelected(int? index) {
+    setState(() {
+      _selectionModeEnabled = index != null;
+    });
+  }
+
+  void _exitSelectionMode() {
+    _tileListKey.currentState?.exitSelectionMode();
+  }
+
+  bool isSelectionModeEnabled() => _selectionModeEnabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = AuthScope.of(context);
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, Object? result) async {
+        if (_selectionModeEnabled) {
+          _exitSelectionMode();
+        } else if (Navigator.canPop(context)) {
+          Navigator.of(context).pop();
+        } else {
+          await SystemNavigator.pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        appBar: AppBar(
+          leading: _selectionModeEnabled
+              ? IconButton(
+                  icon: Icon(Icons.close,
+                      color: Theme.of(context).colorScheme.onPrimary),
+                  onPressed: _exitSelectionMode,
                 )
-              : Text(''),
+              : null,
+          backgroundColor: _selectionModeEnabled
+              ? Theme.of(context).colorScheme.tertiary
+              : Theme.of(context).colorScheme.secondary,
+          title: _selectionModeEnabled
+              ? SizedBox.shrink()
+              : Center(
+                  child: Image.asset('assets/murajaa.png', height: 50),
+                ),
+          actions: _selectionModeEnabled
+              ? [
+                  IconButton(
+                    icon: Icon(Icons.delete_outline,
+                        color: Theme.of(context).colorScheme.onPrimary),
+                    onPressed: () =>
+                        _tileListKey.currentState?.deleteSelectedTile(),
+                  ),
+                  SizedBox(width: 8),
+                  IconButton(
+                    icon: Icon(Icons.drive_file_rename_outline,
+                        color: Theme.of(context).colorScheme.onPrimary),
+                    onPressed: () {
+                      dynamic tileData =
+                          _tileListKey.currentState?.getSelectedTileData() ??
+                              {};
+                      showDialog(
+                        context: context,
+                        builder: (context) => InputDialog(
+                          title: "Edit Task",
+                          submitButtonName: "Save",
+                          onSubmit: (text, pageNumber) {
+                            _tileListKey.currentState
+                                ?.updateTileName(text, pageNumber);
+                            _exitSelectionMode();
+                          },
+                          initialText: tileData["name"] ?? "",
+                          initialPageNumber: tileData["page"] ?? "",
+                        ),
+                      );
+                    },
+                  ),
+                  SizedBox(width: 8),
+                ]
+              : [
+                  PopupMenuButton(
+                    child: Icon(Icons.sort,
+                        color: Theme.of(context).colorScheme.onSecondary),
+                    onSelected: (item) {
+                      if (item == "last_revision") {
+                        widget.tileListNotifier.sortTilesByDate();
+                      } else if (item == "page_number") {
+                        widget.tileListNotifier.sortTilesByPage();
+                      } else if (item == "signout") {
+                        print("signing out");
+                        if (auth != null) {
+                          auth.onSignOut();
+                        } else {
+                          print("ERROR: cannot sign out. auth is null");
+                        }
+                      }
+                    },
+                    itemBuilder: (context) {
+                      const double spacing = 8;
+                      return [
+                        PopupMenuItem(
+                          value: "last_revision",
+                          child: Row(children: [
+                            Icon(Icons.timelapse),
+                            SizedBox(width: spacing),
+                            Text("Sort by last revision"),
+                          ]),
+                        ),
+                        PopupMenuItem(
+                          value: "page_number",
+                          child: Row(children: [
+                            Icon(Icons.import_contacts),
+                            SizedBox(width: spacing),
+                            Text("Sort by page order"),
+                          ]),
+                        ),
+                        PopupMenuItem(
+                          value: "signout",
+                          child: Row(children: [
+                            Icon(Icons.exit_to_app),
+                            SizedBox(width: spacing),
+                            Text("Sign out"),
+                          ]),
+                        ),
+                      ];
+                    },
+                  ),
+                  SizedBox(width: 12),
+                ],
         ),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Sign in with Google button Tester')),
-      body: ConstrainedBox(
-        constraints: const BoxConstraints.expand(),
-        child: _buildBody(),
+        // -------------------------------------------------------
+        // auth is available here — show sign-in or the tile list
+        // -------------------------------------------------------
+        body: auth?.isSignedIn == true
+            ? ScrollableTileList(
+                key: _tileListKey,
+                tileListNotifier: widget.tileListNotifier,
+                onSelection: _tileSelected,
+                isSelectionModeEnabled: isSelectionModeEnabled,
+              )
+            : Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    GoogleSignInButton(),
+                  ],
+                ),
+              ),
+        floatingActionButton: auth?.isSignedIn == true
+            ? FloatingActionButton(
+                onPressed: () {
+                  if (_selectionModeEnabled) {
+                    _tileListKey.currentState?.resetSelectedTileDate();
+                    HapticFeedback.lightImpact();
+                  } else {
+                    showDialog(
+                      context: context,
+                      builder: (context) => InputDialog(
+                        title: 'Add a New Task',
+                        submitButtonName: "Add",
+                        onSubmit: (text, pageNumber) =>
+                            widget.tileListNotifier.addTile(text, pageNumber),
+                        initialText: "",
+                        initialPageNumber: "",
+                      ),
+                    );
+                  }
+                },
+                tooltip:
+                    _selectionModeEnabled ? 'Reset date' : 'Add tile',
+                backgroundColor: _selectionModeEnabled
+                    ? Colors.green
+                    : Theme.of(context).colorScheme.primary,
+                shape:
+                    _selectionModeEnabled ? CircleBorder() : null,
+                child: Icon(
+                  _selectionModeEnabled ? Icons.done : Icons.add,
+                  color: Colors.white,
+                ),
+              )
+            : null,
       ),
-    );
-  }
-}
-
-class GoogleSignInButton extends StatefulWidget {
-  const GoogleSignInButton({super.key});
-
-  @override
-  State<GoogleSignInButton> createState() => _GoogleSignInButtonState();
-}
-
-class _GoogleSignInButtonState extends State<GoogleSignInButton> {
-  GSIButtonConfiguration? _buttonConfiguration;
-  var _loaded = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        setState(() {
-          _loaded = true;
-        });
-      }
-    });
-  }
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedOpacity(
-      opacity: _loaded ? 1.0 : 0.0,
-      duration: const Duration(milliseconds: 150),
-      child: renderButton(configuration: _buttonConfiguration),
     );
   }
 }
@@ -405,198 +576,6 @@ class _ScrollableTileListState extends State<ScrollableTileList> {
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  final TileListNotifier tileListNotifier = TileListNotifier();
-
-  MyHomePage({super.key, required this.title});
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  bool _selectionModeEnabled = false;
-  final GlobalKey<_ScrollableTileListState> _tileListKey = GlobalKey();
-
-  void _tileSelected(int? index) {
-    setState(() {
-      _selectionModeEnabled = index != null;
-    });
-  }
-
-  void _exitSelectionMode() {
-    _tileListKey.currentState?.exitSelectionMode();
-  }
-
-  bool isSelectionModeEnabled() => _selectionModeEnabled;
-
-  @override
-  Widget build(BuildContext context) {
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (bool didPop, Object? result) async {
-        // override back navigation
-        if (_selectionModeEnabled) {
-          // disable selection mode but don't navigate back
-          _exitSelectionMode();
-        } else if (Navigator.canPop(context)) {
-          // navigate back
-          Navigator.of(context).pop();
-        } else {
-          // if no previous screen, exit app
-          await SystemNavigator.pop();
-        }
-      },
-      child: Scaffold(
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        appBar: AppBar(
-          leading: _selectionModeEnabled
-              ? IconButton(
-                  icon: Icon(
-                    Icons.close,
-                    color: Theme.of(context).colorScheme.onPrimary,
-                  ),
-                  onPressed: _exitSelectionMode,
-                )
-              : null,
-          backgroundColor: _selectionModeEnabled
-              ? Theme.of(context).colorScheme.tertiary
-              : Theme.of(context).colorScheme.secondary,
-          title: _selectionModeEnabled
-              ? SizedBox.shrink()
-              : Center(
-                  child: Image.asset(
-                  'assets/murajaa.png',
-                  height: 50,
-                )),
-          actions: _selectionModeEnabled
-              ? [
-                  IconButton(
-                    icon: Icon(
-                      Icons.delete_outline,
-                      color: Theme.of(context).colorScheme.onPrimary,
-                    ),
-                    onPressed: () =>
-                        _tileListKey.currentState?.deleteSelectedTile(),
-                  ),
-                  SizedBox(width: 8),
-                  IconButton(
-                    icon: Icon(
-                      Icons.drive_file_rename_outline,
-                      color: Theme.of(context).colorScheme.onPrimary,
-                    ),
-                    onPressed: () {
-                      dynamic tileData =
-                          _tileListKey.currentState?.getSelectedTileData() ??
-                              {};
-
-                      showDialog(
-                        // show alert dialog that allows user to rename tile
-                        context: context,
-                        builder: (context) => InputDialog(
-                          title: "Edit Task",
-                          submitButtonName: "Save",
-                          onSubmit: (text, pageNumber) {
-                            _tileListKey.currentState?.updateTileName(
-                              text,
-                              pageNumber,
-                            );
-                            _exitSelectionMode();
-                          },
-                          initialText: tileData["name"] ?? "",
-                          initialPageNumber: tileData["page"] ?? "",
-                        ),
-                      );
-                    },
-                  ),
-                  SizedBox(width: 8),
-                ]
-              : [
-                  PopupMenuButton(
-                    child: Icon(
-                      Icons.sort,
-                      color: Theme.of(context).colorScheme.onSecondary,
-                    ),
-                    onSelected: (item) {
-                      print(item);
-                      if (item == "last_revision") {
-                        widget.tileListNotifier.sortTilesByDate();
-                      } else if (item == "page_number") {
-                        widget.tileListNotifier.sortTilesByPage();
-                      }
-                    },
-                    itemBuilder: (context) {
-                      const double spacing = 8;
-                      return [
-                        PopupMenuItem(
-                          value: "last_revision",
-                          child: Row(
-                            children: [
-                              Icon(Icons.timelapse),
-                              SizedBox(width: spacing),
-                              Text("Sort by last revision"),
-                            ],
-                          ),
-                        ),
-                        PopupMenuItem(
-                          value: "page_number",
-                          child: Row(
-                            children: [
-                              Icon(Icons.import_contacts),
-                              SizedBox(width: spacing),
-                              Text("Sort by page order"),
-                            ],
-                          ),
-                        ),
-                      ];
-                    },
-                  ),
-                  SizedBox(width: 12),
-                ],
-        ),
-        body: ScrollableTileList(
-          key: _tileListKey,
-          tileListNotifier: widget.tileListNotifier,
-          onSelection: _tileSelected,
-          isSelectionModeEnabled: isSelectionModeEnabled,
-        ),
-        floatingActionButton: FloatingActionButton(
-          onPressed: () {
-            if (_selectionModeEnabled) {
-              _tileListKey.currentState?.resetSelectedTileDate();
-              HapticFeedback.lightImpact();
-            } else {
-              showDialog(
-                // show alert dialog that allows user to create a new tile
-                context: context,
-                builder: (context) => InputDialog(
-                  title: 'Add a New Task',
-                  submitButtonName: "Add",
-                  onSubmit: (text, pageNumber) =>
-                      widget.tileListNotifier.addTile(text, pageNumber),
-                  initialText: "",
-                  initialPageNumber: "",
-                ),
-              );
-            }
-          },
-          tooltip: _selectionModeEnabled ? 'Reset date' : 'Add tile',
-          backgroundColor: _selectionModeEnabled
-              ? Colors.green
-              : Theme.of(context).colorScheme.primary,
-          shape: _selectionModeEnabled ? CircleBorder() : null,
-          child: Icon(
-            _selectionModeEnabled ? Icons.done : Icons.add,
-            color: Colors.white,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class MaxValueInputFormatter extends TextInputFormatter {
   final int maxValue;
 
@@ -713,6 +692,35 @@ class _InputDialogState extends State<InputDialog> {
                   color: Theme.of(context).colorScheme.primary)),
         ),
       ],
+    );
+  }
+}
+
+class GoogleSignInButton extends StatefulWidget {
+  const GoogleSignInButton({super.key});
+
+  @override
+  State<GoogleSignInButton> createState() => _GoogleSignInButtonState();
+}
+
+class _GoogleSignInButtonState extends State<GoogleSignInButton> {
+  GSIButtonConfiguration? _buttonConfiguration;
+  var _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _loaded = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedOpacity(
+      opacity: _loaded ? 1.0 : 0.0,
+      duration: const Duration(milliseconds: 150),
+      child: renderButton(configuration: _buttonConfiguration),
     );
   }
 }

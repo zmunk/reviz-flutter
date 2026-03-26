@@ -262,7 +262,6 @@ class _MyHomePageState extends State<MyHomePage> {
                           } else if (item == "page_number") {
                             widget.tileListNotifier.sortTilesByPage();
                           } else if (item == "signout") {
-                            print("signing out");
                             if (auth != null) {
                               auth.onSignOut();
                             } else {
@@ -341,7 +340,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     );
                   }
                 },
-                tooltip: _selectionModeEnabled ? 'Reset date' : 'Add tile',
+                tooltip: _selectionModeEnabled ? 'Reset date' : 'Create new task',
                 backgroundColor: _selectionModeEnabled
                     ? Colors.green
                     : Theme.of(context).colorScheme.primary,
@@ -454,6 +453,10 @@ class _ScrollableTileListState extends State<ScrollableTileList> {
       builder: (context, tiles, child) {
         if (widget.tileListNotifier.isLoading) {
           return Center(child: CircularProgressIndicator());
+        }
+
+        if (tiles.isEmpty) {
+          return Center(child: Text('Start by creating a new task'));
         }
 
         return ReorderableListView(

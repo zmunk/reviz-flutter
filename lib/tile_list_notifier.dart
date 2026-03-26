@@ -12,8 +12,6 @@ import 'package:reviz/api_client.dart';
 
 Future<List<Map<String, dynamic>>> _loadTilesFromServer() async {
   final res = await dio.get('/tasks');
-  print("res: ${res}");
-  print("res.data: ${res.data}");
   return (res.data as List)
     .map((t) => Map<String, dynamic>.from(t))
     .toList();

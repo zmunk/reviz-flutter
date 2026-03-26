@@ -65,8 +65,6 @@ class _MyAppState extends State<MyApp> {
 
           case AuthenticationEventSignOut():
           case AuthenticationEventException():
-            print("== authentication event exception");
-            print("user data being set to null");
             _userData = null;
         }
       });
@@ -81,8 +79,6 @@ class _MyAppState extends State<MyApp> {
   }
 
   Future<void> _createSession(String idToken) async {
-    print("creating session");
-
     final response =
         await dio.post('/auth/session', data: {'idToken': idToken});
     if (response.statusCode != 200) throw Exception('Session creation failed');
@@ -92,9 +88,7 @@ class _MyAppState extends State<MyApp> {
     try {
       final response = await dio.get('/auth/session');
       if (response.statusCode == 200) {
-        print("found session");
         final data = response.data;
-        print("data: ${data}");
         setState(() {
           _userData = GoogleSignInUserData(
             email: data['email'],
@@ -267,7 +261,6 @@ class _ScrollableTileListState extends State<ScrollableTileList> {
 
   void updateTileName(String text, String pageNumber) {
     if (_selectedIndex != null) {
-      // widget.tileListNotifier.updateTileName(_selectedIndex!, text);
       widget.tileListNotifier.updateTileData(_selectedIndex!, text, pageNumber);
     }
   }
@@ -295,9 +288,7 @@ class _ScrollableTileListState extends State<ScrollableTileList> {
         return ReorderableListView(
           buildDefaultDragHandles: false, // Disable default right handle
           onReorder: (int oldIndex, int newIndex) async {
-            if (oldIndex < newIndex) {
-              newIndex -= 1;
-            }
+            if (oldIndex < newIndex) newIndex -= 1;
             int? newSelectedIndex = _selectedIndex;
             if (_selectedIndex != null) {
               if (oldIndex < _selectedIndex! && _selectedIndex! <= newIndex) {
@@ -380,9 +371,7 @@ class _ScrollableTileListState extends State<ScrollableTileList> {
                         ),
                         trailing: Container(
                           padding: EdgeInsets.symmetric(
-                            horizontal: 12.0,
-                            vertical: 6.0,
-                          ),
+                              horizontal: 12.0, vertical: 6.0),
                           decoration: BoxDecoration(
                             color: pillColor.withAlpha(230),
                             borderRadius: BorderRadius.circular(16.0),
@@ -397,8 +386,8 @@ class _ScrollableTileListState extends State<ScrollableTileList> {
                           child: Text(
                             "$daysSince d",
                             style: TextStyle(
-                              color: Colors.white, // Text color
-                              fontSize: 12.0, // Text size
+                              color: Colors.white,
+                              fontSize: 12.0,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -618,18 +607,12 @@ class MaxValueInputFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    if (newValue.text.isEmpty) {
-      return newValue;
-    }
-
     // Try to parse the new value
+    if (newValue.text.isEmpty) return newValue;
     int? value = int.tryParse(newValue.text);
 
     // If it's not a valid number or exceeds max value, reject the change
-    if (value == null || value > maxValue) {
-      return oldValue;
-    }
-
+    if (value == null || value > maxValue) return oldValue;
     return newValue;
   }
 }
@@ -662,15 +645,11 @@ class _InputDialogState extends State<InputDialog> {
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.initialText);
-    _pageNumberController = TextEditingController(
-      text: widget.initialPageNumber,
-    );
+    _pageNumberController =
+        TextEditingController(text: widget.initialPageNumber);
   }
 
-  InputDecoration _getInputDecoration(
-    BuildContext context, [
-    String? hintText,
-  ]) {
+  InputDecoration _getInputDecoration(BuildContext context, [String? hintText]) {
     return InputDecoration(
       hintText: hintText,
       filled: true,
@@ -685,10 +664,8 @@ class _InputDialogState extends State<InputDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(
-        widget.title,
-        style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-      ),
+      title: Text(widget.title,
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -719,13 +696,10 @@ class _InputDialogState extends State<InputDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () {
-            Navigator.of(context).pop(); // Close the dialog
-          },
-          child: Text(
-            'Cancel',
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-          ),
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text('Cancel',
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface)),
         ),
         TextButton(
           onPressed: () {
@@ -734,10 +708,9 @@ class _InputDialogState extends State<InputDialog> {
               widget.onSubmit(_controller.text, _pageNumberController.text);
             }
           },
-          child: Text(
-            widget.submitButtonName,
-            style: TextStyle(color: Theme.of(context).colorScheme.primary),
-          ),
+          child: Text(widget.submitButtonName,
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary)),
         ),
       ],
     );
@@ -817,11 +790,8 @@ class TileListNotifier extends ChangeNotifier
   }
 
   dynamic getTileData(int? tileIndex) {
-    if (tileIndex == null) {
-      return null;
-    } else {
-      return _tiles[tileIndex];
-    }
+    if (tileIndex == null) return null;
+    return _tiles[tileIndex];
   }
 
   void deleteTile(int tileIndex) {

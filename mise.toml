@@ -1,6 +1,10 @@
+[plugins]
+lambda = "./.mise/plugins/lambda"
+
 [tools]
 dasel = "latest" # Note: another option is toml2json
 flutter = { version = "3.35.1" }
+lambda = "e75e43abe344a7816070fd9a6c8034d7f07e686b"
 
 [tasks.watch]
 usage = 'flag "--web" help="Run on web (chrome)"'
@@ -33,17 +37,17 @@ run = "terraform -chdir=terraform plan"
 run = "terraform -chdir=terraform apply"
 
 [tasks.'lambda:deploy']
-run = "./lambda/manage.sh deploy"
+run = "lambda deploy"
 
 [tasks.'lambda:invoke']
-run = "./lambda/manage.sh invoke"
+run = "lambda invoke"
 
 [tasks.'lambda:logs']
-run = "./lambda/manage.sh logs"
+run = "lambda logs"
 
 [tasks.'lambda:delete']
 run = [
-    "./lambda/manage.sh delete-role",
-    "./lambda/manage.sh delete-function",
+    "lambda delete-role",
+    "lambda delete-function",
 ]
 

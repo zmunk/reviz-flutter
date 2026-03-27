@@ -1,4 +1,5 @@
 [tools]
+dasel = "latest" # Note: another option is toml2json
 flutter = { version = "3.35.1" }
 
 [tasks.watch]
@@ -30,3 +31,19 @@ run = "terraform -chdir=terraform plan"
 
 [tasks.'tf:apply']
 run = "terraform -chdir=terraform apply"
+
+[tasks.'lambda:deploy']
+run = "./lambda/manage.sh deploy"
+
+[tasks.'lambda:invoke']
+run = "./lambda/manage.sh invoke"
+
+[tasks.'lambda:logs']
+run = "./lambda/manage.sh logs"
+
+[tasks.'lambda:delete']
+run = [
+    "./lambda/manage.sh delete-role",
+    "./lambda/manage.sh delete-function",
+]
+

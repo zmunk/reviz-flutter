@@ -1,5 +1,5 @@
 [plugins]
-lambda = "./.mise/plugins/lambda"
+lambda = "https://github.com/zmunk/mise-aws-lambda"
 
 [tools]
 dasel = "latest" # Note: another option is toml2json

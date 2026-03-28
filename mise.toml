@@ -26,15 +26,17 @@ run = [
   # "dart run flutter_launcher_icons",
 ]
 
-[tasks.'tf:init']
-run = "terraform -chdir=terraform init"
+[tasks.tf]
+run = "terraform -chdir=terraform"
 
-[tasks.'tf:plan']
-run = "terraform -chdir=terraform plan"
-
-[tasks.'tf:apply']
-run = "terraform -chdir=terraform apply"
-
-[tasks.'tf:output']
-run = "terraform -chdir=terraform output"
-
+[tasks.'frontend:deploy']
+run = [
+  "flutter build web --release", # build front-end
+  "aws s3 sync build/web s3://$(mise run tf output -raw s3_bucket) --delete", # sync to s3
+  # invalidate cloudfront cache
+  """
+  aws cloudfront create-invalidation \
+    --distribution-id $(mise run tf output -raw cloudfront_distribution_id) \
+    --paths "/*"
+  """,
+]

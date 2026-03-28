@@ -68,3 +68,4 @@ terraform/terraform.tfstate.backup
 lambda/config.local.toml
 lambda/permissions-policy.json
 
+terraform/.terraform.tfstate.lock.info

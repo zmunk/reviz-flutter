@@ -59,3 +59,5 @@ backend/tasks.db
 terraform/.terraform
 terraform/terraform.tfstate
 .cache
+terraform/terraform.tfvars
+terraform/terraform.tfstate.backup

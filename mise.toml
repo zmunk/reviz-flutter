@@ -2,9 +2,8 @@
 lambda = "https://github.com/zmunk/mise-aws-lambda"
 
 [tools]
-dasel = "latest" # Note: another option is toml2json
 flutter = { version = "3.35.1" }
-lambda = "e75e43abe344a7816070fd9a6c8034d7f07e686b"
+lambda = "7900d5380265264668283d48ffebd27176872ee4"
 
 [tasks.watch]
 usage = 'flag "--web" help="Run on web (chrome)"'
@@ -36,18 +35,6 @@ run = "terraform -chdir=terraform plan"
 [tasks.'tf:apply']
 run = "terraform -chdir=terraform apply"
 
-[tasks.'lambda:deploy']
-run = "lambda deploy"
-
-[tasks.'lambda:invoke']
-run = "lambda invoke"
-
-[tasks.'lambda:logs']
-run = "lambda logs"
-
-[tasks.'lambda:delete']
-run = [
-    "lambda delete-role",
-    "lambda delete-function",
-]
+[tasks.'tf:output']
+run = "terraform -chdir=terraform output"
 

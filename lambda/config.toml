@@ -7,3 +7,13 @@ package_files = [
   "lambda_function.py",
 ]
 python_version = "python3.12"
+
+[layers.fastapi]
+libraries = [ 'fastapi' ]
+
+[layers.pydantic]
+libraries = [ 'pydantic' ]
+pip_args = ['--platform', 'manylinux2014_x86_64', '--only-binary=:all:']
+
+[layers.mangum]
+libraries = [ 'mangum' ]

@@ -60,43 +60,22 @@ class TileListNotifier extends ChangeNotifier
   TileListNotifier({SyncStatusNotifier? syncStatusNotifier})
       : syncStatus = syncStatusNotifier ?? SyncStatusNotifier() {
     _queue = OperationQueue(sendOp: _sendToServer, syncStatus: syncStatus);
-    _init();
+    reload();
   }
 
-  Future<void> _init() async {
+  Future<void> reload() async {
     _isLoading = true;
     notifyListeners();
-
-    _tiles = await _loadTilesFromServer();
-    // 1. Restore local snapshot (instant, from SharedPreferences)
-    // await _loadLocal();
-
-    // 2. Resume any queued ops that survived a previous session
-    await _queue.loadAndResume();
-
-    _isLoading = false;
-    notifyListeners();
-  }
-
-  // ── Local snapshot (fast cache) ────────────────────────────────────────────
-
-  static const _tilesKey = 'tiles';
-
-  Future<void> _loadLocal() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getStringList(_tilesKey);
-    // _tiles = [];
-    if (raw != null) {
-      _tiles = raw
-          .map((j) => Map<String, dynamic>.from(jsonDecode(j)))
-          .toList();
+    try {
+      _tiles = await _loadTilesFromServer();
+      await _queue.loadAndResume();
+    } catch (e) {
+      print('Failed to reload tiles: $e');
+      _tiles = [];
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
-  }
-
-  Future<void> _saveLocal() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
-        _tilesKey, _tiles.map((t) => jsonEncode(t)).toList());
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────

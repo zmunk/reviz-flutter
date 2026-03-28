@@ -81,18 +81,21 @@ class _AuthenticatorState extends State<Authenticator> {
   void initState() {
     super.initState();
     _platform.authenticationEvents?.listen((AuthenticationEvent authEvent) {
-      setState(() {
-        switch (authEvent) {
-          case AuthenticationEventSignIn():
-            final String? idToken = authEvent.authenticationTokens.idToken;
-            _createSession(idToken!);
-            _userData = authEvent.user;
+      switch (authEvent) {
+        case AuthenticationEventSignIn():
+          final String? idToken = authEvent.authenticationTokens.idToken;
+          _createSession(idToken!).then((_) {
+            setState(() {
+              _userData = authEvent.user;
+            });
+          });
 
-          case AuthenticationEventSignOut():
-          case AuthenticationEventException():
+        case AuthenticationEventSignOut():
+        case AuthenticationEventException():
+          setState(() {
             _userData = null;
-        }
-      });
+          });
+      }
     });
 
     // attempt silent sign-in to restore session on page refresh
@@ -169,6 +172,17 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   bool _selectionModeEnabled = false;
   final GlobalKey<_ScrollableTileListState> _tileListKey = GlobalKey();
+  bool _wasSignedIn = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final isSignedIn = AuthScope.of(context)?.isSignedIn == true;
+    if (isSignedIn && !_wasSignedIn) {
+      widget.tileListNotifier.reload();
+    }
+    _wasSignedIn = isSignedIn;
+  }
 
   void _tileSelected(int? index) {
     setState(() {

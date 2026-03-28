@@ -200,7 +200,8 @@ class _MyHomePageState extends State<MyHomePage> {
   Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
 
-    final syncIndicator = SyncIndicator(syncStatus: widget.tileListNotifier.syncStatus);
+    final syncIndicator =
+        SyncIndicator(syncStatus: widget.tileListNotifier.syncStatus);
 
     final List<Widget> actions = !(auth?.isSignedIn == true)
         ? []

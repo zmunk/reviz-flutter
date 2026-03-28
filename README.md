@@ -26,6 +26,30 @@ Any time a file in lib/ is modified, hot reload will happen automatically.
 
 ## Lambda function
 
+Create permissions policy file (lambda/permissions-policy.json)
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "dynamodb:*",
+      "Resource": [
+        "arn:aws:dynamodb:us-east-1:<account-id>:table/tasks",
+        "arn:aws:dynamodb:us-east-1:<account-id>:table/task_order"
+      ]
+    }
+  ]
+}
+```
+
+Create (lambda/config.local.toml)
+```toml
+[env]
+JWT_SECRET = "..."
+GOOGLE_CLIENT_ID = "..."
+```
+
 Deploy
 
     lambda deploy

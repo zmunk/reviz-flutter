@@ -2,6 +2,7 @@ role_name = "reviz-lambda-function-role"
 function_name = "reviz-lambda-function"
 cache_folder = ".cache"
 role_trust_policy_file = "trust-policy.json"
+role_permission_policy_file = "permissions-policy.json"
 
 package_files = [
   "lambda_function.py",

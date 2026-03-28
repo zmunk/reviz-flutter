@@ -50,15 +50,21 @@ linux
 web/*
 !web/index.html
 macos
-.fdignore
+
 pid.txt
-backend/.root
-backend/mise.local.toml
+
+.fdignore
+
 mise.local.toml
-backend/tasks.db
+
+# Terraform
 terraform/.terraform
 terraform/terraform.tfstate
-.cache
 terraform/terraform.tfvars
 terraform/terraform.tfstate.backup
+
+# Lambda
+.cache
 lambda/config.local.toml
+lambda/permissions-policy.json
+

@@ -5,15 +5,27 @@ role_trust_policy_file = "trust-policy.json"
 
 package_files = [
   "lambda_function.py",
+  "routes/auth.py",
+  "routes/tasks.py",
+  "app.py",
+  "auth.py",
+  "db.py",
+  "models.py",
 ]
 python_version = "python3.12"
 
-[layers.fastapi]
-libraries = [ 'fastapi' ]
 
-[layers.pydantic]
-libraries = [ 'pydantic' ]
+[layers.'reviz-deps']
+libraries = [
+    'fastapi',
+    'mangum',
+    'requests',
+    'python-jose[cryptography]',
+]
+
+[layers.'reviz-deps-x86']
+libraries = [
+    'pydantic',
+    'google-auth',
+]
 pip_args = ['--platform', 'manylinux2014_x86_64', '--only-binary=:all:']
-
-[layers.mangum]
-libraries = [ 'mangum' ]

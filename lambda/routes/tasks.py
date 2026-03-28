@@ -1,14 +1,11 @@
-import uuid
 from fastapi import APIRouter, Depends
 from models import Task, TaskUpdate, TasksReorder
-from db import DatabaseBackend, SqliteDatabaseBackend, DynamoDatabaseBackend
-
+from db import DatabaseBackend, DynamoDatabaseBackend
 from auth import get_current_user
 
 router = APIRouter(prefix="/tasks")
 
 db: DatabaseBackend = DynamoDatabaseBackend()
-# db: DatabaseBackend = SqliteDatabaseBackend()
 
 # -- Routes --
 

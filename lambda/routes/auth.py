@@ -12,9 +12,6 @@ router = APIRouter(prefix="/auth")
 # --- Config ---
 GOOGLE_CLIENT_ID = os.environ["GOOGLE_CLIENT_ID"]
 IS_PRODUCTION = os.environ.get("ENV") == "production"
-# JWT_SECRET = os.environ["JWT_SECRET"]
-# JWT_ALGORITHM = "HS256"
-# SESSION_DURATION_DAYS = 30
 
 print(f"{IS_PRODUCTION = }")
 
@@ -45,7 +42,7 @@ async def create_session(body: SignInRequest, response: Response):
         value=session_token,
         httponly=True,
         secure=IS_PRODUCTION,   # True in production (HTTPS), False for local dev
-        samesite="lax",
+        samesite="none" if IS_PRODUCTION else "lax",
         max_age=SESSION_DURATION_DAYS * 24 * 60 * 60,
     )
 

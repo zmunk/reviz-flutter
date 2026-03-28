@@ -58,4 +58,14 @@ lambda_function_arn = "arn:aws:lambda:us-east-1:276983942927:function:reviz-lamb
 
 Then deploy terraform: `mise run tf:apply`
 
+## Testing the API
 
+Get idToken from the flutter logs (value of "credential").
+
+Login
+
+    xh POST $API_URL/auth/session idToken=ey... --session=local
+
+Check session
+
+    xh GET $API_URL/auth/session --session=local

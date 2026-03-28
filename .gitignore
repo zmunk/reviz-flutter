@@ -61,3 +61,4 @@ terraform/terraform.tfstate
 .cache
 terraform/terraform.tfvars
 terraform/terraform.tfstate.backup
+lambda/config.local.toml

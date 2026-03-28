@@ -3,7 +3,7 @@ lambda = "https://github.com/zmunk/mise-aws-lambda"
 
 [tools]
 flutter = { version = "3.35.1" }
-lambda = "af3aae01793dc95917b2e553b29dfdaf26914b0f"
+lambda = "0f036d705da6cde13624077033ff4cba3f336a64"
 
 [tasks.watch]
 usage = 'flag "--web" help="Run on web (chrome)"'
